@@ -3,9 +3,25 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+// Local HTTPS for `vite` and `vite preview`, using the .NET development certificate that the
+// API also uses (see api/README.md). Falls back to HTTP when the files are missing, e.g. on
+// Coolify builds or for anyone who has not exported the certificate.
+const certDir = path.join(os.homedir(), ".aspnet", "https");
+const certFile = path.join(certDir, "localhost.pem");
+const keyFile = path.join(certDir, "localhost.key");
+const https =
+  fs.existsSync(certFile) && fs.existsSync(keyFile)
+    ? { cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }
+    : undefined;
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: { https },
+  preview: { https },
   plugins: [
     VitePWA({
       registerType: "autoUpdate",
