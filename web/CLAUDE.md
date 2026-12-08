@@ -14,6 +14,8 @@ doubt, match the surrounding files.
 - **Mantine v9** (`@mantine/core`, `@mantine/hooks`, `@mantine/dates`) for UI
   components, **Tailwind CSS v4** for layout/spacing utilities.
 - **Dexie 4** (IndexedDB) with **dexie-react-hooks** for all persistence.
+- **TanStack Query** for data from the API (account, later sync) only. Workout data is
+  local and stays in Dexie.
 - **@tabler/icons-react** for icons.
 - **react-hook-form** for forms with validation (`useForm`, `useFieldArray`). Put
   rules in a shared hook (see `useWorkoutTemplateForm`), not hand-rolled state.
@@ -46,7 +48,7 @@ kit) for something the stack above already handles.
 - Group components by feature under `src/components/`: `workoutTemplate/`
   (template cards, list, form/page skeletons), `workoutSession/` (session
   editing and history), `exercise/` (library picker, custom exercise form),
-  `stats/`, `backup/`, `dev/`, and `shared/` for app-wide building blocks
+  `stats/`, `backup/`, `account/` (sign-in), `dev/`, and `shared/` for app-wide building blocks
   (`PageLayout`, `TextSkeleton`). Put a feature's skeleton next to the component
   it mirrors. Don't add files directly to `src/components/`.
 - One component per file; name the file after the component (`TemplateCard.tsx`).
@@ -104,6 +106,13 @@ kit) for something the stack above already handles.
 
 ## Data & Persistence (Dexie)
 
+- **API endpoints live in `src/api/`, one file per area** (`auth.ts`): a `queryOptions`
+  object plus a `use…Query` hook for each read, a `use…` mutation hook for each write
+  (cache updates in its `onSuccess`). Components and hooks use those, never
+  `fetch` or `apiGet`/`apiPost` directly. `client.ts` calls same-origin `/api` paths (Vite
+  proxies them locally), adds the CSRF header and throws `ApiError` with the status;
+  `queryClient.ts` holds the app-wide defaults (no retry on 4xx, mutations fail at once
+  when offline).
 - **All reads and writes go through `db` from `src/store/db.ts`.** Do not touch
   IndexedDB or `localStorage` directly. The one exception is the UI language
   (`src/i18n/translations.ts`), which must be read synchronously before the
@@ -122,7 +131,7 @@ kit) for something the stack above already handles.
 - Put mutation logic in **custom hooks** under `src/hooks/` (`useExercise`,
   `useExerciseLogEditor`) rather than inlining DB calls in components. Hooks use
   the same feature folders as components (`hooks/workoutTemplate/`,
-  `hooks/workoutSession/`, `hooks/exercise/`, `hooks/backup/`, `hooks/shared/`),
+  `hooks/workoutSession/`, `hooks/exercise/`, `hooks/backup/`, `hooks/account/`, `hooks/shared/`),
   plus `hooks/home/` for the home page's combined overview query.
 - When updating the schema, add a **new `db.version(n).stores({...})`** migration — do
   not edit an existing version block.

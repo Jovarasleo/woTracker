@@ -62,6 +62,30 @@ export const en = {
     language: "Language",
   },
 
+  account: {
+    signIn: "Sign in",
+    signOut: "Sign out",
+    signedInAs: (email: string) => `Signed in as ${email}`,
+    unavailable: "Your account can't be reached right now.",
+    email: "Email",
+    emailHelp: "We'll email you a sign-in code. No password needed.",
+    sendCode: "Send code",
+    code: "Code",
+    codeSent: (email: string) =>
+      `We sent a 6-digit code to ${email}. It expires in 5 minutes.`,
+    useDifferentEmail: "Use a different email",
+    errors: {
+      emailRequired: "Enter your email",
+      emailInvalid: "Enter a valid email address",
+      codeInvalid: "Enter the 6-digit code",
+      wrongCode: "Wrong or expired code",
+      tooManyAttempts: "Too many attempts. Try again later.",
+      offline: "No connection. Try again when you're online.",
+      failed: "Something went wrong. Try again.",
+      signOutFailed: "Couldn't sign out. Try again when you're online.",
+    },
+  },
+
   backup: {
     menuButton: "Backup and restore",
     menuLabel: "Backup",

@@ -18,10 +18,14 @@ const https =
     ? { cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }
     : undefined;
 
+// The API runs on its own port locally (see api/README.md). Proxying `/api` keeps it on the
+// app's origin, as in production, so the session cookie is first-party.
+const proxy = { "/api": "http://localhost:5252" };
+
 // https://vite.dev/config/
 export default defineConfig({
-  server: { https },
-  preview: { https },
+  server: { https, proxy },
+  preview: { https, proxy },
   plugins: [
     VitePWA({
       registerType: "autoUpdate",

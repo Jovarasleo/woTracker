@@ -75,6 +75,30 @@ export const lt: Translations = {
     language: "Kalba",
   },
 
+  account: {
+    signIn: "Prisijungti",
+    signOut: "Atsijungti",
+    signedInAs: (email: string) => `Prisijungta kaip ${email}`,
+    unavailable: "Paskyra šiuo metu nepasiekiama.",
+    email: "El. paštas",
+    emailHelp: "Atsiųsime prisijungimo kodą el. paštu. Slaptažodžio nereikia.",
+    sendCode: "Siųsti kodą",
+    code: "Kodas",
+    codeSent: (email: string) =>
+      `Išsiuntėme 6 skaitmenų kodą adresu ${email}. Jis galioja 5 minutes.`,
+    useDifferentEmail: "Naudoti kitą el. paštą",
+    errors: {
+      emailRequired: "Įveskite el. paštą",
+      emailInvalid: "Įveskite teisingą el. pašto adresą",
+      codeInvalid: "Įveskite 6 skaitmenų kodą",
+      wrongCode: "Neteisingas arba nebegaliojantis kodas",
+      tooManyAttempts: "Per daug bandymų. Bandykite vėliau.",
+      offline: "Nėra ryšio. Bandykite, kai būsite internete.",
+      failed: "Kažkas nepavyko. Bandykite dar kartą.",
+      signOutFailed: "Nepavyko atsijungti. Bandykite, kai būsite internete.",
+    },
+  },
+
   backup: {
     menuButton: "Atsarginė kopija ir atkūrimas",
     menuLabel: "Atsarginė kopija",

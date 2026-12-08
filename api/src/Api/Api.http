@@ -3,4 +3,23 @@
 GET {{Api_HostAddress}}/health
 Accept: application/json
 
+### Sends a sign-in code (locally it's written to the API console)
+POST {{Api_HostAddress}}/api/auth/email/start
+Content-Type: application/json
+X-Requested-With: fetch
+
+{ "email": "me@example.com", "language": "en" }
+
+### Signs in with the code; the response sets the session cookie
+POST {{Api_HostAddress}}/api/auth/email/verify
+Content-Type: application/json
+X-Requested-With: fetch
+
+{ "email": "me@example.com", "code": "123456" }
+
 ###
+GET {{Api_HostAddress}}/api/auth/me
+
+###
+POST {{Api_HostAddress}}/api/auth/signout
+X-Requested-With: fetch

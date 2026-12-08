@@ -1,5 +1,6 @@
 import { Burger, Drawer, Input, SegmentedControl, Stack } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { AccountSection } from "../account/AccountSection";
 import { BackupMenu } from "../backup/BackupMenu";
 import { useLanguage } from "../../hooks/shared/useLanguage";
 import { LANGUAGES, t } from "../../i18n/translations";
@@ -31,6 +32,7 @@ export function SidePanel() {
         title={t.sidePanel.title}
       >
         <Stack>
+          <AccountSection />
           <BackupMenu />
           <Input.Wrapper label={t.sidePanel.language}>
             <SegmentedControl
