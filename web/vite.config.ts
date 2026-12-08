@@ -18,8 +18,8 @@ const https =
     ? { cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }
     : undefined;
 
-// The API runs on its own port locally (see api/README.md). Proxying `/api` keeps it on the
-// app's origin, as in production, so the session cookie is first-party.
+// The API runs on its own port locally (see api/README.md). With VITE_API_URL unset, the app calls
+// `/api` on its own origin and this proxy forwards it, so no CORS setup is needed locally.
 const proxy = { "/api": "http://localhost:5252" };
 
 // https://vite.dev/config/

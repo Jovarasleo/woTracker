@@ -62,8 +62,8 @@ public static class AuthSetup
         return app;
     }
 
-    // Browsers only let another site send a custom header after a CORS check, and the API allows no
-    // other origins, so the header proves the request came from the app itself.
+    // Browsers only let another origin send a custom header after a CORS check, and the API allows only
+    // the web app's origin, so the header proves the request came from the app itself.
     private static async Task RejectWithoutCsrfHeader(HttpContext context, RequestDelegate next)
     {
         var method = context.Request.Method;

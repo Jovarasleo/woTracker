@@ -16,10 +16,13 @@ public sealed class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTes
 {
     public sealed class Factory : WebApplicationFactory<Program>
     {
+        public const string WebAppOrigin = "https://wotracker.example.com";
+
         public CapturingEmailSender Emails { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
             .UseSetting("Email:ApiKey", "") // ignore a real key in the developer's user-secrets
+            .UseSetting("Cors:AllowedOrigins:0", WebAppOrigin)
             .ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
     }
 
@@ -86,6 +89,28 @@ public sealed class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTes
 
         await phone.PostAsync("/api/auth/signout-everywhere", null);
         Assert.Equal(HttpStatusCode.Unauthorized, (await laptop.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(Factory.WebAppOrigin, true)]
+    [InlineData("https://evil.example.org", false)]
+    public async Task OnlyTheWebAppMayCallWithItsCookie(string origin, bool allowed)
+    {
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+        });
+        var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/auth/email/verify");
+        preflight.Headers.Add("Origin", origin);
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+        preflight.Headers.Add("Access-Control-Request-Headers", "content-type,x-requested-with");
+
+        var response = await client.SendAsync(preflight);
+
+        Assert.Equal(allowed, response.Headers.TryGetValues("Access-Control-Allow-Origin", out var origins)
+                              && origins.Single() == origin);
+        Assert.Equal(allowed, response.Headers.TryGetValues("Access-Control-Allow-Credentials", out var credentials)
+                              && credentials.Single() == "true");
     }
 
     [Fact]

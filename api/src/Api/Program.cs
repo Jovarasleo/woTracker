@@ -13,6 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddDatabase(builder.Configuration)
     .AddProxyForwarding()
+    .AddWebAppCors(builder.Configuration, builder.Environment)
     .AddSessionAuth(builder.Configuration)
     .AddEmail(builder.Configuration, builder.Environment)
     .AddHealth()
@@ -21,6 +22,7 @@ builder.Services
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseCors();
 app.UseSessionAuth();
 
 if (!app.Environment.IsProduction())
@@ -30,7 +32,6 @@ if (!app.Environment.IsProduction())
 
 app.MapHealth();
 
-// Served under /api on the web app's domain, so the session cookie is first-party.
 app.MapGroup("/api").MapAuthEndpoints();
 
 await app.MigrateDatabaseAsync();
