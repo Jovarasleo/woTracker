@@ -44,15 +44,15 @@ public sealed class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTes
         var email = NewEmail();
         var code = await StartAsync(client, email);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/auth/me")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await VerifyAsync(client, email, code)).StatusCode);
 
-        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        var me = await client.GetFromJsonAsync<JsonElement>("/auth/me");
         Assert.Equal(email, me.GetProperty("email").GetString());
         Assert.Equal(HttpStatusCode.Unauthorized, (await VerifyAsync(CreateClient(), email, code)).StatusCode);
 
-        await client.PostAsync("/api/auth/signout", null);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/me")).StatusCode);
+        await client.PostAsync("/auth/signout", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/auth/me")).StatusCode);
     }
 
     [Fact]
@@ -85,10 +85,10 @@ public sealed class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTes
             HandleCookies = false,
         });
         laptop.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-        Assert.Equal(HttpStatusCode.OK, (await laptop.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await laptop.GetAsync("/auth/me")).StatusCode);
 
-        await phone.PostAsync("/api/auth/signout-everywhere", null);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await laptop.GetAsync("/api/auth/me")).StatusCode);
+        await phone.PostAsync("/auth/signout-everywhere", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await laptop.GetAsync("/auth/me")).StatusCode);
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTes
         {
             BaseAddress = new Uri("https://localhost"),
         });
-        var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/auth/email/verify");
+        var preflight = new HttpRequestMessage(HttpMethod.Options, "/auth/email/verify");
         preflight.Headers.Add("Origin", origin);
         preflight.Headers.Add("Access-Control-Request-Method", "POST");
         preflight.Headers.Add("Access-Control-Request-Headers", "content-type,x-requested-with");
@@ -121,7 +121,7 @@ public sealed class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTes
             BaseAddress = new Uri("https://localhost"),
         });
 
-        var response = await client.PostAsJsonAsync("/api/auth/email/start", new { email = NewEmail() });
+        var response = await client.PostAsJsonAsync("/auth/email/start", new { email = NewEmail() });
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
@@ -139,11 +139,11 @@ public sealed class AuthTests(AuthTests.Factory factory) : IClassFixture<AuthTes
 
     private async Task<string> StartAsync(HttpClient client, string email)
     {
-        var response = await client.PostAsJsonAsync("/api/auth/email/start", new { email });
+        var response = await client.PostAsJsonAsync("/auth/email/start", new { email });
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         return factory.Emails.Codes[email];
     }
 
     private static Task<HttpResponseMessage> VerifyAsync(HttpClient client, string email, string code) =>
-        client.PostAsJsonAsync("/api/auth/email/verify", new { email, code });
+        client.PostAsJsonAsync("/auth/email/verify", new { email, code });
 }

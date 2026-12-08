@@ -8,10 +8,35 @@ Requirements: .NET 10 SDK and Postgres 18 running on `localhost:5432` (user `pos
 `postgres`; see `src/Api/appsettings.Development.json`).
 
 ```powershell
-dotnet run --project src/Api --launch-profile http     # API on http://localhost:5252
+dotnet run --project src/Api     # API on https://localhost:7258 (the web app calls this one)
 ```
 
-Check it: <http://localhost:5252/health>
+Check it: <https://localhost:7258/health>
+
+On start the API applies any pending EF Core migrations. Tests (`dotnet test`) use the same local
+database, so Postgres must be running.
+
+### Database changes
+
+The schema lives in `src/Api/Data/AppDbContext.cs` and the entity classes. After changing them, add
+a migration (`dotnet-ef` is a local tool, so `dotnet tool restore` once):
+
+```powershell
+dotnet ef migrations add <Name> --project src/Api --output-dir Data/Migrations -- --environment Development
+```
+
+## Code layout
+
+| Folder | Holds |
+|---|---|
+| `Auth/` | Sign-in: endpoints (HTTP only), `LoginCodeService` and `SessionService` (the logic), entities, the code email's text, CSRF check, `AuthOptions` |
+| `Email/` | Sending only: `IEmailSender.SendAsync(to, subject, text)`, Resend or the console in Development, `EmailOptions` |
+| `Data/` | `AppDbContext`, `DatabaseOptions`, migrations |
+| `Health/` | `/health` |
+| `Hosting/` | Running behind Cloudflare and Traefik |
+| `Resources/` | User-facing text, one `.resx` per language, in a folder per feature (`Auth/LoginCodeEmail.resx` English, `.lt.resx` Lithuanian) |
+
+Each folder has a `…Setup` class (`AddDatabase`, `AddSessionAuth`, `UseSessionAuth`, …), so `Program.cs` only lists the parts. Settings are typed `…Options` classes, checked at startup.
 
 ### Local HTTPS (API and web)
 
@@ -44,7 +69,7 @@ defaults (`appsettings.json`) and Production log levels (`appsettings.Production
 | | Local | Dev | Staging | Production |
 |---|---|---|---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Development` (launch profile) | `Dev` | `Staging` | `Production` |
-| Database host, password, CORS origin | `appsettings.Development.json` | Coolify env vars | Coolify env vars | Coolify env vars |
+| Database host and password | `appsettings.Development.json` | Coolify env vars | Coolify env vars | Coolify env vars |
 | OpenAPI (`/openapi/v1.json`) | on | on | on | off |
 | Error details in `/health` | yes | yes | yes | no |
 
@@ -56,10 +81,16 @@ Load order, later overrides earlier: `appsettings.json` → `appsettings.{Env}.j
 |---|---|---|
 | `Database:Host` | — | `Database__Host` **required** |
 | `Database:Password` | — | `Database__Password` **required, secret** |
-| `Cors:AllowedOrigins` | — | `Cors__AllowedOrigins__0` **required** (`__1`, `__2`… for more) |
 | `Database:Port` | `5432` | `Database__Port` (optional) |
 | `Database:Name` | `wotracker` | `Database__Name` (optional) |
 | `Database:Username` | `wotracker` | `Database__Username` (optional) |
+| `Cors:AllowedOrigins` | — | `Cors__AllowedOrigins__0` **required**: the web app's origin (locally `https://localhost:5173` and `:4173`, in `appsettings.Development.json`) (`__1`, `__2`… for more) |
+| `Email:ApiKey` | — | `Email__ApiKey` **required, secret** (Resend API key) |
+| `Email:From` | — | `Email__From` **required** (`woTracker <login@your-domain>`) |
+| `Email:ReplyTo` | — | `Email__ReplyTo` (optional) |
+| `Auth:GoogleClientId` | — | `Auth__GoogleClientId` (optional; Google sign-in is off without it) |
+
+Locally, leave `Email:ApiKey` empty: sign-in codes are written to the API's console instead of sent.
 
 The app refuses to start when a required value is empty, and the error names the missing env var.
 
@@ -91,10 +122,22 @@ Paste into the env var editor's Developer view, without quotes:
 ASPNETCORE_ENVIRONMENT=Dev
 Database__Host=HOST
 Database__Password=PASSWORD
-Cors__AllowedOrigins__0=https://dev.example.com
+Email__ApiKey=RESEND_API_KEY
+Cors__AllowedOrigins__0=https://wotracker.example.com
+Email__From=woTracker <login@dev.example.com>
 ```
 
-Mark `Database__Password` as secret. Staging and Production use the same keys with their own values.
+Mark `Database__Password` and `Email__ApiKey` as secret. Staging and Production use the same keys with their own values.
+
+The API has its own subdomain (`wotracker-api.example.com`, routes at the root such as `/auth/me`) next to the web app
+(`wotracker.example.com`). Both must be subdomains of the same domain: the session cookie is
+`SameSite=Strict`, so browsers only send it between the same site. The web app gets the API's address
+from the build variable `VITE_API_URL`; the API allows the web app's origin through
+`Cors__AllowedOrigins__0`. Rate limits use the
+client IP from Cloudflare's `CF-Connecting-IP` header, so the server must only accept traffic that
+comes through Cloudflare (firewall or Cloudflare Tunnel); otherwise anyone can fake that header.
+At most 100 sign-in emails go out a day (Resend's free plan); raise `LoginCodeSendLimits.EmailsPerDay`
+on a paid plan.
 
 ## Health check
 

@@ -7,14 +7,14 @@ export class ApiError extends Error {
   }
 }
 
-// Deployed, the API has its own subdomain (`VITE_API_URL`, a build variable).
-// Locally it's unset: requests stay on the app's origin and Vite proxies /api.
-const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+// The API's own origin: its subdomain when deployed, https://localhost:7258
+// locally (`VITE_API_URL`, see .env).
+const API_URL = import.meta.env.VITE_API_URL.replace(/\/$/, "");
 
-// `credentials: "include"` sends the session cookie to the API's subdomain.
+// `credentials: "include"` sends the session cookie to the API's origin.
 // The header is the API's CSRF check: other sites can't send it.
 async function request(path: string, init: RequestInit = {}) {
-  const response = await fetch(`${API_URL}/api${path}`, {
+  const response = await fetch(`${API_URL}${path}`, {
     ...init,
     credentials: "include",
     headers: {

@@ -9,7 +9,8 @@ import path from "node:path";
 
 // Local HTTPS for `vite` and `vite preview`, using the .NET development certificate that the
 // API also uses (see api/README.md). Falls back to HTTP when the files are missing, e.g. on
-// Coolify builds or for anyone who has not exported the certificate.
+// Coolify builds or for anyone who has not exported the certificate. Signing in locally needs
+// HTTPS: the API (https://localhost:7258) only shares its session cookie with an https page.
 const certDir = path.join(os.homedir(), ".aspnet", "https");
 const certFile = path.join(certDir, "localhost.pem");
 const keyFile = path.join(certDir, "localhost.key");
@@ -18,14 +19,10 @@ const https =
     ? { cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }
     : undefined;
 
-// The API runs on its own port locally (see api/README.md). With VITE_API_URL unset, the app calls
-// `/api` on its own origin and this proxy forwards it, so no CORS setup is needed locally.
-const proxy = { "/api": "http://localhost:5252" };
-
 // https://vite.dev/config/
 export default defineConfig({
-  server: { https, proxy },
-  preview: { https, proxy },
+  server: { https },
+  preview: { https },
   plugins: [
     VitePWA({
       registerType: "autoUpdate",

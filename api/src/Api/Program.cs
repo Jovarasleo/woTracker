@@ -13,7 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddDatabase(builder.Configuration)
     .AddProxyForwarding()
-    .AddWebAppCors(builder.Configuration, builder.Environment)
+    .AddWebAppCors(builder.Configuration)
     .AddSessionAuth(builder.Configuration)
     .AddEmail(builder.Configuration, builder.Environment)
     .AddHealth()
@@ -32,7 +32,7 @@ if (!app.Environment.IsProduction())
 
 app.MapHealth();
 
-app.MapGroup("/api").MapAuthEndpoints();
+app.MapAuthEndpoints();
 
 await app.MigrateDatabaseAsync();
 

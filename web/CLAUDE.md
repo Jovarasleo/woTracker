@@ -109,8 +109,8 @@ kit) for something the stack above already handles.
 - **API endpoints live in `src/api/`, one file per area** (`auth.ts`): a `queryOptions`
   object plus a `use…Query` hook for each read, a `use…` mutation hook for each write
   (cache updates in its `onSuccess`). Components and hooks use those, never
-  `fetch` or `apiGet`/`apiPost` directly. `client.ts` calls `VITE_API_URL` + `/api…` (the
-  API's own subdomain when deployed; unset locally, where Vite proxies `/api`), sends the
+  `fetch` or `apiGet`/`apiPost` directly. `client.ts` calls `VITE_API_URL` + the route (the
+  API's own subdomain when deployed, `https://localhost:7258` locally, set in `.env`), sends the
   session cookie, adds the CSRF header and throws `ApiError` with the status;
   `queryClient.ts` holds the app-wide defaults (no retry on 4xx, mutations fail at once
   when offline).

@@ -5,15 +5,14 @@ namespace Api.Hosting;
 
 public static class CorsSetup
 {
-    // The web app and the API are on different subdomains of one site. Only the web app's origin may call
-    // with credentials, so the session cookie (SameSite=Strict, same site) is sent and read by no one else.
-    // Locally Vite proxies /api, so Development needs no origins.
-    public static IServiceCollection AddWebAppCors(this IServiceCollection services, IConfiguration configuration,
-        IHostEnvironment environment)
+    // The web app and the API are on different origins of one site (two subdomains when deployed,
+    // localhost:5173 and :7258 locally). Only the web app's origin may call with credentials, so the
+    // session cookie (SameSite=Strict, same site) is sent and read by no one else.
+    public static IServiceCollection AddWebAppCors(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<WebAppOptions>()
             .Bind(configuration.GetSection(WebAppOptions.SectionName))
-            .Validate(options => options.AllowedOrigins.Length > 0 || environment.IsDevelopment(),
+            .Validate(options => options.AllowedOrigins.Length > 0,
                 "Cors:AllowedOrigins is empty. Set the env var Cors__AllowedOrigins__0 to the web app's origin.")
             .ValidateOnStart();
 
